@@ -1,15 +1,17 @@
-# RoadGuardian AI · Phase 2 in progress
+# RoadGuardian AI · Phase 3 in progress
 
 **Intelligent Traffic Monitoring and Preventive Road Safety System**
 
 RoadGuardian reads one local recording, finds motorcycles, cars, buses and trucks with YOLOv8, and uses ByteTrack to associate detections across frames. OpenCV reads the video and displays the preview. The app writes a track CSV and renders frames in memory.
 
-**New in this branch** · [Violation review and practice exercise](docs/PHASE2.md). The first review workflow flags possible helmet and red-light events, stores a masked preview, and lets an operator check a plate and make a decision. Simulations are strictly local. A Kerala evaluation is still needed.
+**Phase 3** · [Safety analysis and classroom exercise](docs/PHASE3.md). View vehicle paths, compare rain and low-light processing, and inspect possible conflicts and ambulance delays. A measured road area and verified timing are required for physical estimates. Safety history is separate from violation review.
+
+**Phase 2** · [Violation review and practice exercise](docs/PHASE2.md). The first review workflow flags possible helmet and red-light events, stores a masked preview, and lets an operator check a plate and make a decision. Simulations are strictly local. A Kerala evaluation is still needed.
 
 Get this branch on a new machine with Git, then use the Debian instructions below.
 
 ```bash
-git clone --branch phase-2 https://github.com/mhd-humraz/RoadGuardian.git
+git clone --branch phase-3 https://github.com/mhd-humraz/RoadGuardian.git
 cd RoadGuardian
 ```
 
@@ -29,7 +31,20 @@ The dashboard opens the first previously processed video. The prepared example u
 
 After tracking, choose **Violation review → Scan video → Start scan** for a helmet check. The Bangkok clip lacks a clear signal and stop line. For a repeatable red-light exercise with no real people, run `python -m roadguardian.review_demo` and open <http://127.0.0.1:3001>. [Step-by-step exercise](docs/PHASE2.md#practice-without-real-footage)
 
-### Try the demonstration
+### Try safety analysis
+
+Select **Safety analysis** after tracking. Bangkok has no measured survey. Inspect paths or try **Road conditions → Compare frames**. Leave the calibration fields empty unless you have measurements.
+
+For a complete synthetic safety example, in another terminal run the following from the project folder after installing the dependencies and building the frontend.
+
+```bash
+source .venv/bin/activate
+python -m roadguardian.safety_demo
+```
+
+Open <http://127.0.0.1:3002> and choose **Safety analysis → Calibrate and scan → Run safety scan**. The exercise supplies a synthetic survey, clock and ambulance. It does not require model weights. Use `python -m roadguardian.emergency` to install the optional paramedic-vehicle model for real recordings after reviewing the [model and limitations](docs/PHASE3.md#ambulance-awareness).
+
+### Try the tracking demonstration
 
 1. Choose **Traffic monitor**. After processing, the player opens paused a short way into the clip. For Bangkok this is frame 40 at about 1.33 s. The large white van may be classified as a truck. The label can fluctuate as the vehicle moves.
 2. Press **Play**, then **Pause**. Step with **N**, **→** or **←**. Use **Stop** or **Q** to rewind. **Boxes** shows or hides the tracked regions. Each tag displays an ID and a percentage confidence score. The chart and table use the same frame, including frames with zero active tracks.
@@ -46,14 +61,14 @@ awk -F, 'NR==1 || ($1=="bangkok-001" && $4==2)' evidence/bangkok-001.csv
 ### What runs where
 
 - The React player, Tailwind styles, Lucide icons, Inter font and Recharts plots are built locally. Axios calls the FastAPI service on the same computer. In Codex Cloud, this means the Cloud computer. For private clips that must stay on a personal laptop, run the project on that laptop.
-- `python -m roadguardian.web` listens on loopback. Use one server process. The dashboard keeps the original local input under `footage/` and caches tracking metadata under `evidence/monitor/`. The separate review database `evidence/review.sqlite3` can include masked images, plate numbers and operator notes in plain text. Keep it private. The browser plays the source and draws boxes on top. To remove a recording, stop the app and remove that file and its associated metadata. Also remove any downloaded CSV copies you no longer need.
+- `python -m roadguardian.web` listens on loopback. Use one server process. The dashboard keeps the original local input under `footage/` and caches tracking metadata under `evidence/monitor/`. The separate review database `evidence/review.sqlite3` can include masked images, plate numbers and operator notes in plain text. Keep it private. The separate safety history is in `evidence/safety.sqlite3` and can include camera IDs and recording names. The browser plays the source and draws boxes on top. To remove a recording, stop the app and remove that file and its associated metadata. Also remove any downloaded CSV copies you no longer need.
 - One analysis runs at a time. A stopped web analysis discards incomplete results. An earlier completed result stays available for the same input, weights and configuration. The native CLI's **Q** key deliberately saves partial output.
 - FastAPI's interactive route reference is available at `/docs` on the local service. The main endpoints are `GET /api/clips`, `POST /api/import?name=clip.mp4` with video bytes, `GET /api/job`, `POST /api/clips/{name}/{start|pause|resume|stop}` and `GET /api/clips/{name}/{video|result|csv}`. Braces show alternatives or the full filename.
 - Counts are active track boxes per frame. A distinct-ID total counts tracker identities over the clip. A vehicle may receive several IDs during occlusion, and two boxes can overlap. Use the clip ID together with the track ID for a review.
 
 ## 1. Set up a new copy on Debian Linux
 
-The project was tested on Debian 13 x86-64 with Python 3.12.14. Run these commands from the project folder. The connected checkout is `/workspace/RoadGuardian`. The previous CLI prototype is in `/workspace/RoadGuardian-AI`. The browser build used Node.js 24.22.3 and npm 11.19.1. Install Python 3.12 with venv, Node.js 24 with npm, curl and FFmpeg before setup.
+The project was tested on Debian 13 x86-64 with Python 3.12.14. Run these commands from the project folder. The connected checkout is `/workspace/RoadGuardian`. The previous CLI prototype is in `/workspace/RoadGuardian-AI`. The browser build used Node.js 24.22.3 and npm 11.19.1. Install Python 3.12 with venv, Node.js 24 with npm, curl and FFmpeg including FFprobe before setup.
 
 ```bash
 python3 --version

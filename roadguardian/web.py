@@ -16,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .monitor import MAX_FRAMES, Monitor, result_path, track_csv
 from .review import router
+from .safety_api import router as safety_router
 from .vision import Video
 
 FOOTAGE = Path("footage")
@@ -150,6 +151,7 @@ def control(name: str, action: Literal["start", "pause", "resume", "stop"]):
 
 
 app.include_router(router(source))
+app.include_router(safety_router(source))
 
 app.mount("/", StaticFiles(directory=DIST, html=True, check_dir=False), name="monitor")
 
