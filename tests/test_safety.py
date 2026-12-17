@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import cv2
 import numpy as np
-from fastapi.testclient import TestClient
+from test_accounts import signed_client
 
 from roadguardian import emergency, monitor, safety_api, web
 from roadguardian.conditions import augment_training, enhance
@@ -102,7 +102,7 @@ class SafetyApiTests(unittest.TestCase):
             writer.write(draw(row))
         writer.release()
         monitor.result_path(self.path).write_text(json.dumps(self.log))
-        self.client = TestClient(web.app, base_url="http://localhost:3000")
+        self.client = signed_client(self)
         self.addCleanup(self.client.close)
 
     def scan(self, **changes):

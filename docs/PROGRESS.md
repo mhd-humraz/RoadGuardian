@@ -1,5 +1,20 @@
 # RoadGuardian AI progress
 
+## Phase 4 · Authentication and administration started
+
+Base commit `6ac7844` includes the Phase 3 merge. [Setup, roles, controls and limitations](PHASE4.md)
+
+| Work | Implementation |
+| --- | --- |
+| 4a · Accounts | `roadguardian/accounts.py` and `web.py` add terminal enrolment, salted scrypt hashing, expiring server sessions, failed sign-in limits, server-side role checks and logout. |
+| 4b · Admin and operator UI | `frontend/src/Accounts.jsx`, `accounts.css` and `main.jsx` add sign-in, database-backed totals, account controls, camera assignments and system settings. `Calibration.jsx` and `Safety.jsx` use camera defaults. |
+| 4c · Privacy | `review.py` applies optional masked preview expiry on access. `review_demo.py` and `safety_demo.py` use isolated practice mode. No retention interval was enabled for existing evidence. |
+| 4d · Integration | `tests/test_accounts.py` adds account and permission tests. `test_monitor.py`, `test_review.py` and `test_safety.py` exercise the protected API with temporary accounts. Added retention coverage. Updated `README.md` and project documentation. |
+
+The CPU suite passed 43 tests, including anonymous access denial, session expiry and replay after logout, repeated login failures, account disablement, camera assignments, settings, validation errors and preview expiry. Vite and Ruff passed. Headless Chromium tested admin sign-in, operator creation, camera defaults, operator review access, direct admin API denial and logout. Sign-in and admin layout checks covered widths from 320 to 1,366 px. The tests used disposable credentials. The real first administrator is unclaimed.
+
+Remaining work includes operator attribution on historical decisions, account recovery, broader retention policies, security and performance review, and evaluation on labelled authorized recordings. Detection precision and recall, OCR exact-match rates and real-world false-positive rates remain unmeasured. Final academic deliverables are still pending.
+
 ## Phase 3 · First safety analysis workflow
 
 Branched from `43130d2`, the merge of Phase 2 into `main`. The clean starting checkout passed all 27 earlier tests. The earlier CLI prototype and footage were retained. [Phase 3 setup, worked example, API and model](PHASE3.md)
@@ -22,7 +37,7 @@ Branched from `43130d2`, the merge of Phase 2 into `main`. The clean starting ch
 
 ### Remaining Phase 3 work
 
-Collect authorized, surveyed Kerala junction recordings with trustworthy source timing, annotated trajectories, ambulance passes, rain, darkness and mixed traffic. Validate the ground mapping against additional surveyed points. Measure localization error and event-level precision and recall by condition. Evaluate true delay events against ordinary queues. Confirm model usage rights before any wider use. Fine-tuning and a held-out baseline comparison need suitable labels. Phase 4 has not started.
+Collect authorized, surveyed Kerala junction recordings with trustworthy source timing, annotated trajectories, ambulance passes, rain, darkness and mixed traffic. Validate the ground mapping against additional surveyed points. Measure localization error and event-level precision and recall by condition. Evaluate true delay events against ordinary queues. Confirm model usage rights before any wider use. Fine-tuning and a held-out baseline comparison need suitable labels. Phase 4 started separately after the merge.
 
 ## Phase 2 · First working review workflow
 

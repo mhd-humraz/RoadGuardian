@@ -1,8 +1,10 @@
-# RoadGuardian AI · Phase 3 in progress
+# RoadGuardian AI · Phase 4 in progress
 
 **Intelligent Traffic Monitoring and Preventive Road Safety System**
 
 RoadGuardian reads one local recording, finds motorcycles, cars, buses and trucks with YOLOv8, and uses ByteTrack to associate detections across frames. OpenCV reads the video and displays the preview. The app writes a track CSV and renders frames in memory.
+
+**Phase 4** · [Accounts and local administration](docs/PHASE4.md). The main dashboard requires sign-in. Create the first administrator on your own machine. The disposable practice scenes remain available without real accounts.
 
 **Phase 3** · [Safety analysis and classroom exercise](docs/PHASE3.md). View vehicle paths, compare rain and low-light processing, and inspect possible conflicts and ambulance delays. A measured road area and verified timing are required for physical estimates. Safety history is separate from violation review.
 
@@ -11,7 +13,7 @@ RoadGuardian reads one local recording, finds motorcycles, cars, buses and truck
 Get this branch on a new machine with Git, then use the Debian instructions below.
 
 ```bash
-git clone --branch phase-3 https://github.com/mhd-humraz/RoadGuardian.git
+git clone --branch phase-4 https://github.com/mhd-humraz/RoadGuardian.git
 cd RoadGuardian
 ```
 
@@ -22,12 +24,13 @@ Open a terminal in the same Debian desktop where the files are stored. Go to the
 ```bash
 cd /workspace/RoadGuardian
 source .venv/bin/activate
+python -m roadguardian.accounts  # First setup only
 python -m roadguardian.web
 ```
 
 Open <http://127.0.0.1:3000> in a browser on that computer. If the server already occupies port 3000, open the existing dashboard. Use **Ctrl+C** in the server terminal to stop it. For a second terminal, repeat the first two lines before running Python commands.
 
-The dashboard opens the first previously processed video. The prepared example uses an eight-second public-domain street scene from Bangkok. On a fresh setup, choose the clip in **Video library** to run tracking. During processing, you can pause, resume or stop after the current frame. The circular arrow beside a processed clip runs tracking again.
+Sign in with the account you created. Use **Administration** to add traffic operators and assign cameras. The dashboard opens the first previously processed video. The prepared example uses an eight-second public-domain street scene from Bangkok. On a fresh setup, choose the clip in **Video library** to run tracking. During processing, you can pause, resume or stop after the current frame. The circular arrow beside a processed clip runs tracking again.
 
 After tracking, choose **Violation review → Scan video → Start scan** for a helmet check. The Bangkok clip lacks a clear signal and stop line. For a repeatable red-light exercise with no real people, run `python -m roadguardian.review_demo` and open <http://127.0.0.1:3001>. [Step-by-step exercise](docs/PHASE2.md#practice-without-real-footage)
 
@@ -86,6 +89,7 @@ curl -fL https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.
 echo "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36  weights/yolov8n.pt" | sha256sum -c -
 python -m roadguardian.dataset --demo
 python -m roadguardian.phase2_models
+python -m roadguardian.accounts  # First setup only
 python -m roadguardian.web
 ```
 

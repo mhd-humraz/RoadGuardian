@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import cv2
 import numpy as np
-from fastapi.testclient import TestClient
+from test_accounts import signed_client
 
 from roadguardian import web
 from roadguardian.__main__ import output_log
@@ -97,7 +97,7 @@ class WebTests(unittest.TestCase):
             mocked = patch(name, attr)
             mocked.start()
             self.addCleanup(mocked.stop)
-        self.client = TestClient(web.app, base_url="http://localhost:3000")
+        self.client = signed_client(self)
         self.addCleanup(self.client.close)
         self.path = self.root / "test.mp4"
         generate(self.path)

@@ -1,0 +1,119 @@
+.signin {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 16px;
+}
+.signin form,
+.admin-page form,
+.admin-page label,
+.signin label {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.signin form {
+  width: min(100%, 390px);
+  padding: 32px;
+  gap: 22px;
+}
+.signin label,
+.admin-page label {
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.signin input,
+.admin-page input,
+.admin-page select {
+  background: white;
+  border: 1px solid #cdd8e3;
+  border-radius: 7px;
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  padding: 8px 10px;
+  font-weight: 400;
+}
+.signin p,
+.admin-page p {
+  font-size: 13px;
+  color: #526579;
+  line-height: 1.6;
+}
+.signin code {
+  overflow-wrap: anywhere;
+}
+.admin-grid,
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.admin-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+.admin-page .panel {
+  padding: 22px;
+}
+.admin-stats .panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  padding: 18px;
+}
+.admin-stats svg {
+  color: #008c80;
+  flex-shrink: 0;
+}
+.admin-stats strong {
+  margin-left: auto;
+  font-size: 20px;
+}
+.admin-page h2 {
+  margin-bottom: 14px;
+}
+.admin-page form {
+  margin-top: 16px;
+}
+.account-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.side-end {
+  padding-top: 12px;
+}
+.account-info {
+  overflow-wrap: anywhere;
+  margin: 8px 14px;
+  font-size: 12px;
+  color: #bacee3;
+}
+@media (max-width: 1170px) {
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-stats .panel {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .admin-stats {
+    gap: 8px;
+  }
+  .admin-stats svg {
+    display: none;
+  }
+}
