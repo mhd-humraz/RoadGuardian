@@ -8,6 +8,7 @@ import {
   ChevronRight,
   RotateCw,
   CircleHelp,
+  ClipboardCheck,
   Cpu,
   Download,
   Film,
@@ -29,6 +30,7 @@ import {
 import '@fontsource-variable/inter'
 import './style.css'
 import Player from './Player'
+import Review from './Review'
 import { Counts, TrackDetails, Tracks } from './Tracks'
 import { Modal } from './common'
 
@@ -36,6 +38,7 @@ const pages = [
   ['Traffic monitor', ScanLine],
   ['Video library', FolderOpen],
   ['Track log', TableProperties],
+  ['Violation review', ClipboardCheck],
 ]
 const busy = (job) => ['processing', 'paused', 'stopping'].includes(job?.status)
 const message = (error) => error.response?.data?.detail || error.message || 'Local service unavailable.'
@@ -77,7 +80,11 @@ function Sidebar({ page, navigate, open, setOpen, dialog, device }) {
             <Cpu size={21} />
             <div>
               <strong>Local processing</strong>
-              <small>{device?.toUpperCase() || 'YOLOv8'} · ByteTrack</small>
+              <small>
+                {device === 'synthetic'
+                  ? 'Synthetic exercise'
+                  : (device?.toUpperCase() || 'YOLOv8') + ' · ByteTrack'}
+              </small>
             </div>
           </div>
         </div>
@@ -122,13 +129,19 @@ function Guide({ keys, close }) {
             Open the track log and search the ID. Pick a row to see its frame. Export CSV saves the complete
             clip log. IDs start over with each recording, so keep the clip ID with the track ID.
           </p>
+          <h3>4. Check possible violations</h3>
+          <p>
+            Choose Violation review to scan the tracked recording or flag a vehicle on the paused frame.
+            Check the original before approving. Keep unclear cases deferred. All e-challans are
+            simulations.
+          </p>
         </>
       )}
     </Modal>
   )
 }
 
-function Library({ clips, choose, refresh, importVideo, current }) {
+function Library({ clips, choose, refresh, importVideo, current, practice }) {
   return (
     <section className="panel library">
       <div className="panel-head">
@@ -159,7 +172,7 @@ function Library({ clips, choose, refresh, importVideo, current }) {
             {c.name === current && <Check className="text-teal-600" size={17} />}
             <ChevronRight className="ml-auto" size={18} />
           </button>
-          {c.ready && (
+          {c.ready && !practice && (
             <button
               className="icon-button"
               aria-label={'Run tracking again for ' + c.name}
@@ -236,6 +249,7 @@ function App() {
   const input = useRef(null)
   const monitor = page === pages[0][0]
   const library = page === pages[1][0]
+  const review = page === pages[3][0]
   const active = busy(job)
   const disabled = loading || active
 
@@ -374,7 +388,14 @@ function App() {
     refresh().catch((e) => setError(message(e)))
   }
   const libraryView = (
-    <Library clips={clips} choose={choose} refresh={rescan} importVideo={openImport} current={clip?.name} />
+    <Library
+      clips={clips}
+      choose={choose}
+      refresh={rescan}
+      importVideo={openImport}
+      current={clip?.name}
+      practice={clip?.synthetic}
+    />
   )
   return (
     <div className="app">
@@ -393,11 +414,13 @@ function App() {
           </button>
           <h1>{page}</h1>
           <div className="actions">
-            <button className="button" disabled={disabled} onClick={openImport}>
-              <Upload />
-              Import video
-            </button>
-            {clip && !library && !disabled && (
+            {!clip?.synthetic && (
+              <button className="button" disabled={disabled} onClick={openImport}>
+                <Upload />
+                Import video
+              </button>
+            )}
+            {clip && !library && !review && !disabled && (
               <a download className="button primary" href={'/api/clips/' + clip.name + '/csv'}>
                 <Download />
                 Export CSV
@@ -405,6 +428,12 @@ function App() {
             )}
           </div>
         </header>
+        {clip?.synthetic && (
+          <div role="note" className="mb-4 bg-amber-50 text-amber-900 px-4 py-3 rounded-lg text-sm">
+            <strong>Synthetic exercise</strong> · The track and score are scripted. Practice records reset
+            when the server stops.
+          </div>
+        )}
         {error && (
           <div role="alert" className="error">
             <AlertCircle size={19} />
@@ -421,6 +450,16 @@ function App() {
           </div>
         ) : active ? (
           <Analysis job={job} control={control} />
+        ) : review ? (
+          <Review
+            clip={clip}
+            index={index}
+            library={() => navigate(pages[1][0])}
+            inspect={(data, frame) => {
+              setClip(data)
+              jump(frame)
+            }}
+          />
         ) : library || !clip ? (
           libraryView
         ) : (

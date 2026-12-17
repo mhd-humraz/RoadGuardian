@@ -262,7 +262,13 @@ export default function Player({ clip, index, setIndex, pick, select, modal }) {
         </span>
         <span>
           <Gauge />
-          Processing <b>{clip.processingFps.toFixed(1)} FPS</b>
+          {clip.synthetic ? (
+            <b>Authored track</b>
+          ) : (
+            <>
+              Processing <b>{clip.processingFps.toFixed(1)} FPS</b>
+            </>
+          )}
         </span>
       </div>
     </div>

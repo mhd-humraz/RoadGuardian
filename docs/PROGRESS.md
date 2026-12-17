@@ -1,4 +1,62 @@
-# Phase 1 progress
+# RoadGuardian AI progress
+
+## Phase 2 · First working review workflow
+
+Phase 1 is preserved at `c0d4ecf` on `main`. The `phase-2` branch adds local candidate detection and review. Phase 2 remains in progress pending evaluation with representative recordings. [Beginner walkthrough, model sources, API and storage](PHASE2.md)
+
+### Implementation and files
+
+| Task | Current implementation |
+| --- | --- |
+| 2a · Helmets | `roadguardian/recognition.py` pairs a person with a motorcycle. `roadguardian/rules.py` requires three consecutive no-helmet samples for that track. It preserves an uncertain outcome when evidence is insufficient. |
+| 2b · Red lights | `roadguardian/scan.py` and `rules.py` use the selected signal area, a finite stop line, travel direction, the vehicle box and video time. `frontend/src/ScanOptions.jsx` supports clicking or keyboard placement. |
+| 2c · Plates | `roadguardian/phase2_models.py` verifies downloads. `recognition.py` uses a YOLOv8 plate model, grayscale contrast enhancement and EasyOCR. The operator can correct suggestions. `requirements.txt` and `requirements-tested.txt` record dependencies. EasyOCR 1.7.2 is installed separately to preserve desktop OpenCV. |
+| 2d · Privacy | `masked_preview` in `rules.py` reduces and blurs the whole scene including faces and plates. The source recording stays separate. A failed mask stores metadata only. |
+| 2e · API and persistence | `roadguardian/review.py` defines events and decision history in SQLite with SQLAlchemy. `roadguardian/web.py` registers the FastAPI routes. Version checks protect against stale decisions. An issued simulation is locked. |
+| 2f · Operator workflow | `frontend/src/Review.jsx`, `review.css`, `main.jsx`, `Player.jsx` and `common.jsx` integrate the queue, search, filters, manual flags, plate edits, source inspection, review history and simulated e-challans. |
+| 2g · Reproducible checks | `tests/test_review.py`, `roadguardian/review_demo.py`, `README.md`, `docs/PHASE2.md` and this progress log cover verification and the isolated classroom exercise. |
+
+### Run and verify
+
+```bash
+cd /workspace/RoadGuardian
+source .venv/bin/activate
+python -m pip check
+python -m unittest discover -s tests -v
+npm run build --prefix frontend
+python -m roadguardian.web
+```
+
+The normal dashboard opens on `http://127.0.0.1:3000`. Choose **Violation review** after tracking a clip. For the isolated exercise, open another terminal, activate the same environment, run `python -m roadguardian.review_demo` and visit `http://127.0.0.1:3001`. [First-time setup](../README.md#1-set-up-a-new-copy-on-debian-linux)
+
+| Verification | Observed result in this workspace |
+| --- | --- |
+| Python and frontend | All 27 tests passed, including 16 Phase 1 cases and 11 Phase 2 cases. The production build, Python package check and Ruff checks for the new Python modules passed. |
+| Original workflow | Chromium checks passed for playback, frame stepping, track lookup, import, retry, processing controls, empty frames and CSV parity. The OpenCV desktop fixture completed 48 synthetic frames and 96 rows under a virtual display. |
+| Bangkok, public demo | The 240-frame scan produced 39 helmet observations, 29 uncertain and zero no-helmet observations, with zero helmet events. These are correlated samples from the same recording. No clear stop line or signal was visible. |
+| Bangkok plate smoke check | Around frame 40, track 3 yielded five localized regions and zero accepted text readings. No plate was inferred or saved. |
+| Synthetic crossing | The classroom clip produced one crossing on track 9 near frame 12 at 1.2 s with the line centred at half height. Red-light checks used generated footage only. Tested reversed motion, amber or unknown state, a gap, a crossing outside the segment and repeat suppression. |
+| OCR failure analysis | Five reads of the invented plate in the practice clip agreed on the wrong string. Added a format guard and a regression test. The revised UI withheld the suggestion. Limiting PyTorch CPU threads brought the full practice read below the initial 30-second browser timeout. A valid-looking wrong result remains possible. |
+| Review and privacy | Temporary databases exercised manual and automatic events, repeat scans, identical renamed media, source replacement, masked previews, metadata fallback, editable plate, history, review decisions, approval gate and single simulation. The Chromium check also covered the queue and dialog across 320–1366 px widths. |
+
+### Why use a recording hash?
+
+ByteTrack starts IDs over for each recording. SQLite enforces one event per video digest, track ID and event type. Renaming the video or rescanning it cannot create a second copy. The same ID in a different video can still produce an event. An ID switch can duplicate a physical vehicle, and two separate incidents of the same kind on one track would be merged.
+
+### Limits and next work within Phase 2
+
+- Obtain authorized, annotated Kerala recordings with clear signals, stop lines, riders and plates. Include day, night, occlusions and two-line plates. Keep recordings separated across splits. Leave the final split untouched until tuning is frozen.
+- Validate association, passengers, no-helmet positives, red crossings and exact plate matches. Examine false positives and false negatives. No accuracy, precision or recall estimate is available. The Bangkok demonstration and generated exercise cannot provide that evidence.
+- Confirm model licensing and suitability before wider use. The current detector supports one rider per motorcycle, basic traffic-light colours and a subset of Indian registration formats. The review service is for one trusted local operator. It has no authentication, encryption or automatic deletion.
+- The operator must check the original. Simulations carry no legal effect. No official service is integrated. Phase 3 has not started.
+
+### Five viva questions
+
+1. **Why can a rider be uncertain?** `classify` needs an associated person and one plausible head detection. Missing information can mean occlusion.
+2. **How does the system avoid repeated alerts?** `HelmetVotes` and `RedCrossings` remember already reported track IDs. The database also has a unique key across repeated scans.
+3. **Why select a stop line and a direction?** `RedCrossings` checks movement across the selected road segment in the intended direction. Traffic beside it should be ignored.
+4. **Why check OCR manually after several matching frames?** The same blur or crop can produce the same mistake repeatedly. The practice clip exposed this failure.
+5. **What prevents automatic fines?** `decide` requires an explicit confirmation and a supported registration to approve. `simulate` checks approval and creates only a local simulation.
 
 ## Phase 1 handover · Connected project
 
@@ -10,7 +68,7 @@ The connected repository is `/workspace/RoadGuardian`. It began with an empty wo
 | 1b · Prepare recordings | Verified three independent licensed videos, one for each split. Kept the Bangkok demo separate. Added an offline verifier, optional downloads and SHA-256 checks. |
 | 1c · Detect, track and display | Added class counts to OpenCV and a local React player with frame stepping, playback speed, boxes, a class breakdown and per-track confidence history. |
 | 1d · Export and verify | Added local import, a pauseable single-run worker, searchable track records, frame navigation and CSV download. Checked export parity against the original CLI. |
-| 1e · Hand over | Updated the setup instructions, architecture flow, code walkthrough, limitations and five viva questions. Phase 2 awaits confirmation. |
+| 1e · Hand over | Updated the setup instructions, architecture flow, code walkthrough, limitations and five viva questions. Phase 2 started after the Phase 1 handover. |
 
 ### Start, test and expected output
 

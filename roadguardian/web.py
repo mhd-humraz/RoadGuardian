@@ -1,4 +1,4 @@
-"""Loopback-only interface to the Phase 1 video tracker."""
+"""Loopback-only interface to tracking and local review."""
 
 import json
 import os
@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .monitor import MAX_FRAMES, Monitor, result_path, track_csv
+from .review import router
 from .vision import Video
 
 FOOTAGE = Path("footage")
@@ -147,6 +148,8 @@ def control(name: str, action: Literal["start", "pause", "resume", "stop"]):
         raise HTTPException(409, str(exc)) from exc
     return monitor.snapshot()
 
+
+app.include_router(router(source))
 
 app.mount("/", StaticFiles(directory=DIST, html=True, check_dir=False), name="monitor")
 
