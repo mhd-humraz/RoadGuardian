@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import uvicorn
 
-from . import monitor, review, web
+from . import monitor, review, safety_api, web
 
 
 def generate(folder):
@@ -84,6 +84,7 @@ def main():
     with TemporaryDirectory(prefix="exercise-", dir="work") as temporary:
         folder = Path(temporary)
         web.FOOTAGE = monitor.RESULTS = folder
+        safety_api.HISTORY = folder / "safety.sqlite3"
         generate(folder)
         factory = review.database(folder / "practice.sqlite3")
 

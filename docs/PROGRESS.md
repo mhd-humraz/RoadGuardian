@@ -1,8 +1,32 @@
 # RoadGuardian AI progress
 
+## Phase 3 · First safety analysis workflow
+
+Branched from `43130d2`, the merge of Phase 2 into `main`. The clean starting checkout passed all 27 earlier tests. The earlier CLI prototype and footage were retained. [Phase 3 setup, worked example, API and model](PHASE3.md)
+
+| Task | Implemented and checked |
+| --- | --- |
+| 3a · Near misses | `roadguardian/safety.py` validates the survey, cross-checks source timing and screens ground-plane trajectories for projected contact and a short observed crossing gap. `frontend/src/Calibration.jsx` and `ScanOptions.jsx` support camera points and thresholds. |
+| 3b · Emergency vehicles | `roadguardian/emergency.py` checks a local ONNX export and matches paramedic-vehicle detections to tracked vehicles. `safety.py` checks sustained delay behind a slow lead vehicle. A manually identified track is also supported. |
+| 3c · Adaptive detection | `roadguardian/conditions.py` compares paired YOLOv8 inputs, with rain or low-light preprocessing. The in-memory augmentation function rejects non-training splits. No model was fine-tuned. |
+| 3d · Analytics and privacy | `roadguardian/safety_api.py` and `web.py` provide analysis and an independent SQLite history. `frontend/src/main.jsx`, `Safety.jsx` and `safety.css` add track paths, alert locations, video-time bars, frame navigation, a location filter and per-recording trends. |
+| 3e · Practice and verification | `roadguardian/safety_demo.py` supplies the temporary practice scene. `review_demo.py` isolates the older exercise’s safety history too. `tests/test_safety.py`, `README.md`, `docs/PHASE3.md` and this file cover checks and handover. |
+
+### Observed results
+
+- All 37 tests passed on CPU. Ten new checks cover analytic contact time, calibration failure, PET, temporal gaps, clock mismatch, augmentation isolation, direction and delay thresholds, repeated detector agreement, API rejection, deduplication and separation from reviews. The production frontend build and Ruff checks on changed Python files passed.
+- Chromium exercised map selection, paths, filters, linking back to a frame, changing a threshold and rescanning, location history, both weather comparisons and disabled calibration controls. Layout checks covered widths from 320 to 1,366 pixels. The Phase 2 classroom red-light scan, review and simulation also passed again.
+- The synthetic safety scene produced three projected contacts, a 0.65 s PET alert and a 3.0 s sustained delay at the default settings. Lowering the PET limit to 0.5 s removed that alert. One report remained after rescanning. No safety alert appeared in the violation queue. This checks the rules on scripted trajectories.
+- The Bangkok demo’s 240 presentation timestamps matched its log. Without measured geometry no physical estimates were produced. The local paramedic model found no repeated matches. This clip does not test positive ambulance detection.
+- Eight Bangkok frames produced 39 original detection boxes, 42 with rain preprocessing and 40 with low-light preprocessing. The difference cannot establish accuracy. One training frame from Chiang Mai produced distinct rain and dim variants in memory at the original dimensions. The final test split was left untouched.
+
+### Remaining Phase 3 work
+
+Collect authorized, surveyed Kerala junction recordings with trustworthy source timing, annotated trajectories, ambulance passes, rain, darkness and mixed traffic. Validate the ground mapping against additional surveyed points. Measure localization error and event-level precision and recall by condition. Evaluate true delay events against ordinary queues. Confirm model usage rights before any wider use. Fine-tuning and a held-out baseline comparison need suitable labels. Phase 4 has not started.
+
 ## Phase 2 · First working review workflow
 
-Phase 1 is preserved at `c0d4ecf` on `main`. The `phase-2` branch adds local candidate detection and review. Phase 2 remains in progress pending evaluation with representative recordings. [Beginner walkthrough, model sources, API and storage](PHASE2.md)
+Phase 1 is preserved at `c0d4ecf`. The `phase-2` branch adds local candidate detection and review. Phase 2 remains in progress pending evaluation with representative recordings. [Beginner walkthrough, model sources, API and storage](PHASE2.md)
 
 ### Implementation and files
 
@@ -48,7 +72,7 @@ ByteTrack starts IDs over for each recording. SQLite enforces one event per vide
 - Obtain authorized, annotated Kerala recordings with clear signals, stop lines, riders and plates. Include day, night, occlusions and two-line plates. Keep recordings separated across splits. Leave the final split untouched until tuning is frozen.
 - Validate association, passengers, no-helmet positives, red crossings and exact plate matches. Examine false positives and false negatives. No accuracy, precision or recall estimate is available. The Bangkok demonstration and generated exercise cannot provide that evidence.
 - Confirm model licensing and suitability before wider use. The current detector supports one rider per motorcycle, basic traffic-light colours and a subset of Indian registration formats. The review service is for one trusted local operator. It has no authentication, encryption or automatic deletion.
-- The operator must check the original. Simulations carry no legal effect. No official service is integrated. Phase 3 has not started.
+- The operator must check the original. Simulations carry no legal effect. No official service is integrated. Phase 3 began on a separate branch after the Phase 2 merge.
 
 ### Five viva questions
 

@@ -20,6 +20,7 @@ import {
   Play,
   RefreshCw,
   ScanLine,
+  Activity,
   ShieldCheck,
   Square,
   TableProperties,
@@ -31,6 +32,7 @@ import '@fontsource-variable/inter'
 import './style.css'
 import Player from './Player'
 import Review from './Review'
+import Safety from './Safety'
 import { Counts, TrackDetails, Tracks } from './Tracks'
 import { Modal } from './common'
 
@@ -39,6 +41,7 @@ const pages = [
   ['Video library', FolderOpen],
   ['Track log', TableProperties],
   ['Violation review', ClipboardCheck],
+  ['Safety analysis', Activity],
 ]
 const busy = (job) => ['processing', 'paused', 'stopping'].includes(job?.status)
 const message = (error) => error.response?.data?.detail || error.message || 'Local service unavailable.'
@@ -134,6 +137,11 @@ function Guide({ keys, close }) {
             Choose Violation review to scan the tracked recording or flag a vehicle on the paused frame.
             Check the original before approving. Keep unclear cases deferred. All e-challans are
             simulations.
+          </p>
+          <h3>5. Explore safety</h3>
+          <p>
+            Safety analysis shows track paths without calibration. For timing estimates, use a surveyed road
+            rectangle and a recording at its original speed. These alerts have their own history.
           </p>
         </>
       )}
@@ -250,6 +258,7 @@ function App() {
   const monitor = page === pages[0][0]
   const library = page === pages[1][0]
   const review = page === pages[3][0]
+  const safety = page === pages[4][0]
   const active = busy(job)
   const disabled = loading || active
 
@@ -420,7 +429,7 @@ function App() {
                 Import video
               </button>
             )}
-            {clip && !library && !review && !disabled && (
+            {clip && !library && !review && !safety && !disabled && (
               <a download className="button primary" href={'/api/clips/' + clip.name + '/csv'}>
                 <Download />
                 Export CSV
@@ -450,6 +459,14 @@ function App() {
           </div>
         ) : active ? (
           <Analysis job={job} control={control} />
+        ) : safety && clip ? (
+          <Safety
+            key={clip.name}
+            clip={clip}
+            index={index}
+            jump={jump}
+            library={() => navigate(pages[1][0])}
+          />
         ) : review ? (
           <Review
             clip={clip}

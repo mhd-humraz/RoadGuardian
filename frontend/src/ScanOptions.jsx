@@ -10,17 +10,27 @@ const prompts = [
 ]
 const clamp = (v) => Math.min(1, Math.max(0, v))
 
-function Geometry({ clip, index, points, setPoints }) {
+export function Geometry({ clip, index, points, setPoints, survey = false }) {
+  const steps = survey
+    ? [
+        'Mark the top left corner.',
+        'Mark the top right corner.',
+        'Mark the bottom right corner.',
+        'Mark the bottom left corner.',
+        'Mark the surveyed centre of the rectangle.',
+        'Check all five survey points.',
+      ]
+    : prompts
   const [cursor, setCursor] = useState([0.5, 0.5])
   const [failed, setFailed] = useState(false)
   function place(point) {
-    if (points.length < 4) setPoints([...points, point])
+    if (points.length < steps.length - 1) setPoints([...points, point])
   }
   const [a, b, c, d] = points
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <strong aria-live="polite">{prompts[points.length]}</strong>
+        <strong aria-live="polite">{steps[points.length]}</strong>
         <button
           type="button"
           className="link"
@@ -61,7 +71,18 @@ function Geometry({ clip, index, points, setPoints }) {
           onError={() => setFailed(true)}
         />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {b && (
+          {survey && (
+            <polygon
+              points={points
+                .slice(0, 4)
+                .map(([x, y]) => [x * 100, y * 100].join(','))
+                .join(' ')}
+              fill="#18dabf24"
+              stroke="#15e1c3"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          {!survey && b && (
             <rect
               x={100 * Math.min(a[0], b[0])}
               y={100 * Math.min(a[1], b[1])}
@@ -72,7 +93,7 @@ function Geometry({ clip, index, points, setPoints }) {
               vectorEffect="non-scaling-stroke"
             />
           )}
-          {d && (
+          {!survey && d && (
             <line
               x1={100 * c[0]}
               y1={100 * c[1]}
@@ -86,7 +107,11 @@ function Geometry({ clip, index, points, setPoints }) {
         {points.map(([x, y], i) => (
           <span
             key={i}
-            style={{ left: x * 100 + '%', top: y * 100 + '%', background: i < 2 ? '#13c1a6' : '#e3434c' }}
+            style={{
+              left: x * 100 + '%',
+              top: y * 100 + '%',
+              background: i < (survey ? 4 : 2) ? '#13c1a6' : '#e3434c',
+            }}
           />
         ))}
         <span className="pointer" style={{ left: cursor[0] * 100 + '%', top: cursor[1] * 100 + '%' }} />
