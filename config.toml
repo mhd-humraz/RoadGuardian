@@ -1,0 +1,14 @@
+[detector]
+weights = "weights/yolov8n.pt"
+device = "cpu"
+image_size = 640
+confidence = 0.10
+iou = 0.70
+
+[tracker]
+track_high_thresh = 0.25
+track_low_thresh = 0.10
+new_track_thresh = 0.25
+track_buffer = 30
+match_thresh = 0.80
+fuse_score = true

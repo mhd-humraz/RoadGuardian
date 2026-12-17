@@ -1,0 +1,2 @@
+clip_id,recording_id,local_path,permission_status,permission_reference_local,camera_id,camera_placement,conditions,riders_visible,plates_visible,signal_visible,stop_line_visible,label_status,label_path,split,notes
+example-001,example-recording,footage/example.mp4,pending,private-reference,cam-example,"Fixed elevated roadside view","Daylight, dry",unknown,unknown,unknown,unknown,unlabelled,,unassigned,Template row only
