@@ -1,8 +1,17 @@
-# RoadGuardian AI · Phase 1
+# RoadGuardian AI · Phase 2 in progress
 
 **Intelligent Traffic Monitoring and Preventive Road Safety System**
 
 RoadGuardian reads one local recording, finds motorcycles, cars, buses and trucks with YOLOv8, and uses ByteTrack to associate detections across frames. OpenCV reads the video and displays the preview. The app writes a track CSV and renders frames in memory.
+
+**New in this branch** · [Violation review and practice exercise](docs/PHASE2.md). The first review workflow flags possible helmet and red-light events, stores a masked preview, and lets an operator check a plate and make a decision. Simulations are strictly local. A Kerala evaluation is still needed.
+
+Get this branch on a new machine with Git, then use the Debian instructions below.
+
+```bash
+git clone --branch phase-2 https://github.com/mhd-humraz/RoadGuardian.git
+cd RoadGuardian
+```
 
 ## Start here in the prepared workspace
 
@@ -17,6 +26,8 @@ python -m roadguardian.web
 Open <http://127.0.0.1:3000> in a browser on that computer. If the server already occupies port 3000, open the existing dashboard. Use **Ctrl+C** in the server terminal to stop it. For a second terminal, repeat the first two lines before running Python commands.
 
 The dashboard opens the first previously processed video. The prepared example uses an eight-second public-domain street scene from Bangkok. On a fresh setup, choose the clip in **Video library** to run tracking. During processing, you can pause, resume or stop after the current frame. The circular arrow beside a processed clip runs tracking again.
+
+After tracking, choose **Violation review → Scan video → Start scan** for a helmet check. The Bangkok clip lacks a clear signal and stop line. For a repeatable red-light exercise with no real people, run `python -m roadguardian.review_demo` and open <http://127.0.0.1:3001>. [Step-by-step exercise](docs/PHASE2.md#practice-without-real-footage)
 
 ### Try the demonstration
 
@@ -35,7 +46,7 @@ awk -F, 'NR==1 || ($1=="bangkok-001" && $4==2)' evidence/bangkok-001.csv
 ### What runs where
 
 - The React player, Tailwind styles, Lucide icons, Inter font and Recharts plots are built locally. Axios calls the FastAPI service on the same computer. In Codex Cloud, this means the Cloud computer. For private clips that must stay on a personal laptop, run the project on that laptop.
-- `python -m roadguardian.web` listens on loopback. Use one server process. The dashboard keeps the original local input under `footage/` and caches only tracking metadata under `evidence/monitor/`. The browser plays the source and draws boxes on top. To remove a recording, stop the app and remove that file and its associated metadata. Also remove any downloaded CSV copies you no longer need.
+- `python -m roadguardian.web` listens on loopback. Use one server process. The dashboard keeps the original local input under `footage/` and caches tracking metadata under `evidence/monitor/`. The separate review database `evidence/review.sqlite3` can include masked images, plate numbers and operator notes in plain text. Keep it private. The browser plays the source and draws boxes on top. To remove a recording, stop the app and remove that file and its associated metadata. Also remove any downloaded CSV copies you no longer need.
 - One analysis runs at a time. A stopped web analysis discards incomplete results. An earlier completed result stays available for the same input, weights and configuration. The native CLI's **Q** key deliberately saves partial output.
 - FastAPI's interactive route reference is available at `/docs` on the local service. The main endpoints are `GET /api/clips`, `POST /api/import?name=clip.mp4` with video bytes, `GET /api/job`, `POST /api/clips/{name}/{start|pause|resume|stop}` and `GET /api/clips/{name}/{video|result|csv}`. Braces show alternatives or the full filename.
 - Counts are active track boxes per frame. A distinct-ID total counts tracker identities over the clip. A vehicle may receive several IDs during occlusion, and two boxes can overlap. Use the clip ID together with the track ID for a review.
@@ -50,6 +61,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-cpu.txt
 python -m pip install -r requirements.txt -c requirements-tested.txt
+python -m pip install --no-deps --target .venv/ocr easyocr==1.7.2
 python -m pip check
 npm ci --prefix frontend
 npm run build --prefix frontend
@@ -58,8 +70,11 @@ mkdir -p weights
 curl -fL https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt -o weights/yolov8n.pt
 echo "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36  weights/yolov8n.pt" | sha256sum -c -
 python -m roadguardian.dataset --demo
+python -m roadguardian.phase2_models
 python -m roadguardian.web
 ```
+
+The EasyOCR wheel is installed separately to keep the desktop OpenCV controls available. Check [model terms and dataset limitations](docs/PHASE2.md#local-models) before downloading third-party weights. You can skip the weight and dataset downloads for `python -m roadguardian.review_demo` if you enter the practice plate by hand.
 
 The checksum command should print `weights/yolov8n.pt: OK`. Verify that result before running the checkpoint. The demo setup downloads the public-domain original, checks SHA-256 and uses FFmpeg to extract its first eight seconds. [Bangkok recording by Staff Sgt. James Bunn](https://commons.wikimedia.org/wiki/File:Bangkok_Traffic_During_Enduring_Partners_26_(1009429).webm)
 
@@ -100,7 +115,7 @@ These are unlabelled starting materials. The checks verify provenance fields, ha
 - Use a stationary camera on property where you have permission to film, or obtain written permission from the footage owner or operator. For a Kerala pilot, ask a campus administrator or the group responsible for an existing roadside camera. A dataset with explicit reuse terms is another option. Record any restrictions and attribution. Start with a short daylight clip and keep copies on your machine.
 - Keep original videos in `footage/`. An ordinary H.264 MP4 with constant frame rate is a practical first input. Copy `data/manifest.example.csv` to `data/manifest.csv` and replace the example row. Use a stable `clip_id` for each clip and one shared `recording_id` for every trim from the same original recording. Store permission references locally and use anonymous camera IDs.
 - Assign whole recordings to `train`, `validation`, or `test`. Keep every trim and duplicate of an original recording in the same split, and reserve the final test recordings until tuning is complete. Use `unassigned` for a one-off smoke run. Record the label status and local label path when annotations exist.
-- Preview the source in `--inspect` mode and record `yes`, `partial`, `no`, or `unknown` for riders, plates, signal and stop line. Step through several vehicle passes. Check whether a person on a motorcycle is distinguishable, whether a plate area has usable detail, whether the signal indication can be seen, and whether a stop line can be located. Record only visibility and obstructions in the manifest. The detector does not read plates or analyse riders or signals.
+- Preview the source in `--inspect` mode and record `yes`, `partial`, `no`, or `unknown` for riders, plates, signal and stop line. Step through several vehicle passes. Check whether a person on a motorcycle is distinguishable, whether a plate area has usable detail, whether the signal indication can be seen, and whether a stop line can be located. Record only visibility and obstructions in the manifest. Phase 1 tracking only finds vehicles. Phase 2 checks run on request in the web dashboard.
 
 ```bash
 mkdir -p footage weights
@@ -147,4 +162,4 @@ The CSV contains one row per active track per frame. Frame indices start at 0. T
 
 Review two vehicles in the preview and compare their IDs at entry, mid-pass and exit. Log the timestamps and any visible frame with a missing box or a new ID for the same vehicle. Count visible gaps and ID switches separately. Keep clips, permissions, manifests with real data, checkpoints and generated CSVs outside Git. Installation and initial checkpoint download require network access, while inference uses local files.
 
-See [Phase 1 progress](docs/PROGRESS.md) for the walkthrough outcome and viva practice.
+See [project progress](docs/PROGRESS.md) for the walkthrough outcome and viva practice.

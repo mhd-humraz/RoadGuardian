@@ -26,7 +26,7 @@ export function Vehicle({ label, plural = false }) {
   )
 }
 
-export function Modal({ title, close, children }) {
+export function Modal({ title, close, children, locked = false }) {
   const ref = useRef(null)
   useEffect(() => {
     const d = ref.current
@@ -34,10 +34,17 @@ export function Modal({ title, close, children }) {
     return () => d.close()
   }, [])
   return (
-    <dialog ref={ref} onCancel={close} aria-label={title}>
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        if (locked) e.preventDefault()
+        else close()
+      }}
+      aria-label={title}
+    >
       <div className="panel-head">
         <h2>{title}</h2>
-        <button className="icon-button" aria-label="Close dialog" onClick={close}>
+        <button className="icon-button" aria-label="Close dialog" disabled={locked} onClick={close}>
           <X size={19} />
         </button>
       </div>

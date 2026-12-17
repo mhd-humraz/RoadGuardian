@@ -5,3 +5,11 @@ lap==0.5.12
 fastapi==0.121.2
 uvicorn==0.38.0
 httpx==0.28.1
+SQLAlchemy==2.0.44
+onnxruntime==1.23.2
+# EasyOCR's runtime dependencies. See the separate wheel install in README.md.
+scikit-image==0.26.0
+python-bidi==0.6.12
+Shapely==2.2.0
+pyclipper==1.4.0
+ninja==1.13.2
