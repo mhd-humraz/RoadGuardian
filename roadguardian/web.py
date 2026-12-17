@@ -9,11 +9,14 @@ from tempfile import TemporaryDirectory
 from typing import Literal
 
 import cv2
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import accounts
 from .monitor import MAX_FRAMES, Monitor, result_path, track_csv
 from .review import router
 from .safety_api import router as safety_router
@@ -23,8 +26,17 @@ FOOTAGE = Path("footage")
 DIST = Path("frontend/dist")
 LIMIT = 256 * 1024 * 1024
 monitor = Monitor()
-app = FastAPI(title="RoadGuardian AI · Local tracking")
+app = FastAPI(dependencies=[Depends(accounts.protect)], title="RoadGuardian AI · Local tracking")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"])
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith(("/api/auth/", "/api/admin/users")):
+        return JSONResponse(
+            {"detail": "Use a valid username, role and 12–128 character password."}, status_code=422
+        )
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.middleware("http")
@@ -37,6 +49,7 @@ async def same_origin(request: Request, call_next):
     if request.headers.get("sec-fetch-site") == "cross-site":
         return JSONResponse({"detail": "Local access only."}, status_code=403)
     response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
@@ -150,6 +163,7 @@ def control(name: str, action: Literal["start", "pause", "resume", "stop"]):
     return monitor.snapshot()
 
 
+app.include_router(accounts.router(source))
 app.include_router(router(source))
 app.include_router(safety_router(source))
 

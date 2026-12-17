@@ -84,6 +84,7 @@ def main():
     with TemporaryDirectory(prefix="exercise-", dir="work") as temporary:
         folder = Path(temporary)
         web.FOOTAGE = monitor.RESULTS = folder
+        web.app.state.practice = True
         safety_api.HISTORY = folder / "safety.sqlite3"
         generate(folder)
         factory = review.database(folder / "practice.sqlite3")

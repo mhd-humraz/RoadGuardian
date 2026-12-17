@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import cv2
 import numpy as np
-from fastapi.testclient import TestClient
+from test_accounts import signed_client
 
 from roadguardian import recognition, review, web
 from roadguardian.monitor import result_path
@@ -131,7 +131,7 @@ class ReviewTests(unittest.TestCase):
 
         web.app.dependency_overrides[review.session] = session
         self.addCleanup(web.app.dependency_overrides.pop, review.session)
-        self.client = TestClient(web.app, base_url="http://localhost:3000")
+        self.client = signed_client(self)
         self.addCleanup(self.client.close)
         self.flag = {"track_id": 2, "frame": 1, "kind": "helmet"}
 
@@ -165,6 +165,17 @@ class ReviewTests(unittest.TestCase):
             data = self.post("scan/test.mp4", helmet=True)
             self.assertEqual(data["added"], 1)
             self.assertEqual(data["observations"]["no_helmet"], 3)
+
+    def test_preview_retention_preserves_event(self):
+        self.post("flag/test.mp4", **self.flag)
+        path = "/api/review/1/preview"
+        with self.factory() as db:
+            db.get(review.Event, 1).created = "2000-01-01T00:00:00+00:00"
+            db.commit()
+        self.assertEqual(self.client.get(path).status_code, 200)
+        self.client.put("/api/admin/settings", json={"hours": 8, "preview_days": 1})
+        self.assertEqual(self.client.get(path).status_code, 204)
+        self.assertEqual(self.client.get("/api/review").json()[0]["track_id"], 2)
 
     def test_manual_metadata_only_and_replaced_input(self):
         self.post("flag/test.mp4", 422, **{**self.flag, "track_id": 99})

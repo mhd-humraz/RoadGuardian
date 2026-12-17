@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
@@ -10,7 +10,7 @@ from threading import Lock
 from typing import Annotated, ClassVar, Literal
 
 import cv2
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import ForeignKey, UniqueConstraint, create_engine, select
 from sqlalchemy.dialects.sqlite import insert
@@ -25,6 +25,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.orm.exc import StaleDataError
 
+from .accounts import policy
 from .dataset import checksum
 from .monitor import result_path
 from .recognition import REGISTRATION, plate_suggestion
@@ -181,6 +182,18 @@ def check_version(event, request):
         raise HTTPException(409, "Event changed or simulation already issued. Refresh the queue.")
 
 
+def expire_previews(db, request):
+    if getattr(request.app.state, "practice", False):
+        return
+    days = policy()["preview_days"]
+    if days:
+        cutoff = (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="seconds")
+        db.query(Event).filter(Event.created < cutoff, Event.masked.is_not(None)).update(
+            {Event.masked: None}, synchronize_session=False
+        )
+        db.commit()
+
+
 def router(source):
     api = APIRouter(prefix="/api/review")
     inference = Lock()
@@ -196,7 +209,8 @@ def router(source):
             inference.release()
 
     @api.get("")
-    def queue(db: Database):
+    def queue(db: Database, request: Request):
+        expire_previews(db, request)
         events = db.scalars(
             select(Event).options(selectinload(Event.history)).order_by(Event.id.desc())
         )
@@ -220,7 +234,8 @@ def router(source):
         return add_events(db, path, log, [item], "manual")
 
     @api.get("/{event_id}/preview")
-    def preview(event_id: int, db: Database):
+    def preview(event_id: int, db: Database, request: Request):
+        expire_previews(db, request)
         masked = record(db, event_id).masked
         if not masked:
             return Response(status_code=204)

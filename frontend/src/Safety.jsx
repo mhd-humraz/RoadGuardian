@@ -311,7 +311,7 @@ function History() {
 }
 
 function Conditions({ clip }) {
-  const [condition, setCondition] = useState('rain')
+  const [condition, setCondition] = useState(clip.camera?.conditions === 'low_light' ? 'low_light' : 'rain')
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

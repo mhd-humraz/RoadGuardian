@@ -104,6 +104,7 @@ def main():
     with TemporaryDirectory(prefix="safety-lab-", dir="work") as tmp:
         folder = Path(tmp)
         web.FOOTAGE = monitor.RESULTS = folder
+        web.app.state.practice = True
         safety_api.HISTORY = folder / "safety.sqlite3"
         factory = review.database(folder / "practice.sqlite3")
 

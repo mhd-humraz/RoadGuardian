@@ -21,6 +21,8 @@ import {
   RefreshCw,
   ScanLine,
   Activity,
+  Settings,
+  LogOut,
   ShieldCheck,
   Square,
   TableProperties,
@@ -33,6 +35,7 @@ import './style.css'
 import Player from './Player'
 import Review from './Review'
 import Safety from './Safety'
+import { AccountGate, Administration } from './Accounts'
 import { Counts, TrackDetails, Tracks } from './Tracks'
 import { Modal } from './common'
 
@@ -46,7 +49,7 @@ const pages = [
 const busy = (job) => ['processing', 'paused', 'stopping'].includes(job?.status)
 const message = (error) => error.response?.data?.detail || error.message || 'Local service unavailable.'
 
-function Sidebar({ page, navigate, open, setOpen, dialog, device }) {
+function Sidebar({ user, logout, page, navigate, open, setOpen, dialog, device }) {
   return (
     <>
       {open && <button aria-label="Close menu" className="scrim" onClick={() => setOpen(false)} />}
@@ -59,16 +62,18 @@ function Sidebar({ page, navigate, open, setOpen, dialog, device }) {
         </div>
         <nav aria-label="Workspace">
           <h3>Workspace</h3>
-          {pages.map(([name, Icon]) => (
-            <button
-              onClick={() => navigate(name)}
-              key={name}
-              aria-current={name === page ? 'page' : undefined}
-            >
-              <Icon />
-              {name}
-            </button>
-          ))}
+          {(user.role === 'admin' ? [...pages, ['Administration', Settings]] : pages).map(
+            ([name, Icon]) => (
+              <button
+                onClick={() => navigate(name)}
+                key={name}
+                aria-current={name === page ? 'page' : undefined}
+              >
+                <Icon />
+                {name}
+              </button>
+            ),
+          )}
         </nav>
         <div className="side-end">
           <button onClick={() => dialog('keys')}>
@@ -79,6 +84,17 @@ function Sidebar({ page, navigate, open, setOpen, dialog, device }) {
             <CircleHelp />
             Quick guide
           </button>
+          {user.role !== 'practice' && (
+            <>
+              <div className="account-info">
+                {user.name} · {user.role === 'admin' ? 'Admin' : 'Traffic operator'}
+              </div>
+              <button onClick={logout}>
+                <LogOut />
+                Sign out
+              </button>
+            </>
+          )}
           <div className="engine">
             <Cpu size={21} />
             <div>
@@ -242,7 +258,8 @@ function Analysis({ job, control }) {
   )
 }
 
-function App() {
+function App({ user, logout }) {
+  const admin = user.role === 'admin'
   const [page, setPage] = useState(pages[0][0])
   const [menu, setMenu] = useState(false)
   const [modal, setModal] = useState(null)
@@ -258,6 +275,7 @@ function App() {
   const monitor = page === pages[0][0]
   const library = page === pages[1][0]
   const review = page === pages[3][0]
+  const managing = admin && page === 'Administration'
   const safety = page === pages[4][0]
   const active = busy(job)
   const disabled = loading || active
@@ -269,6 +287,11 @@ function App() {
   function navigate(name) {
     dialog(null)
     if (name === pages[1][0]) rescan()
+    if (name === pages[4][0] && clip)
+      axios
+        .get('/api/cameras')
+        .then(({ data }) => setClip((old) => ({ ...old, camera: data[old.name] })))
+        .catch((e) => setError(message(e)))
     setPage(name)
     setFilter('')
     setError('')
@@ -287,6 +310,7 @@ function App() {
 
   const loadClip = useCallback(async (name) => {
     const { data } = await axios.get('/api/clips/' + name + '/result')
+    data.camera = (await axios.get('/api/cameras')).data[name]
     // Start just into the clip, so track associations have had time to settle.
     setIndex(Math.min(Math.floor(data.frames.length / 6), Math.round(2 * data.fps)))
     setClip(data)
@@ -409,6 +433,8 @@ function App() {
   return (
     <div className="app">
       <Sidebar
+        user={user}
+        logout={logout}
         page={page}
         navigate={navigate}
         open={menu}
@@ -429,7 +455,7 @@ function App() {
                 Import video
               </button>
             )}
-            {clip && !library && !review && !safety && !disabled && (
+            {clip && !managing && !library && !review && !safety && !disabled && (
               <a download className="button primary" href={'/api/clips/' + clip.name + '/csv'}>
                 <Download />
                 Export CSV
@@ -459,6 +485,8 @@ function App() {
           </div>
         ) : active ? (
           <Analysis job={job} control={control} />
+        ) : managing ? (
+          <Administration user={user} clips={clips} />
         ) : safety && clip ? (
           <Safety
             key={clip.name}
@@ -557,4 +585,6 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById('root')).render(
+  <AccountGate>{(props) => <App key={props.user.name + props.user.role} {...props} />}</AccountGate>,
+)

@@ -80,7 +80,7 @@ export default function Calibration({ clip, index, report, submit, close }) {
             name="location"
             maxLength={48}
             placeholder="e.g. Campus gate"
-            defaultValue={initial?.location}
+            defaultValue={initial?.location || clip.camera?.camera}
           />
         </label>
         <div className="survey-grid">
